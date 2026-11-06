@@ -9,6 +9,7 @@ import { PreflightRefusal } from "./preflight.js";
 import { enumerateInhouse, INHOUSE_VERSION } from "../engines/inhouse.js";
 import { buildInventory, applyExactPatch, sourceSlice } from "../engines/engine.js";
 import { parseStrykerReport } from "../engines/stryker.js";
+import { defined } from "./defined.js";
 
 export async function readManifest(root: string): Promise<SubjectManifest> {
   return SubjectManifestSchema.parse(JSON.parse(await readFile(path.join(root, "gold/manifest.json"), "utf8")));
@@ -24,7 +25,7 @@ export async function fixtureHashes(root: string, id: string) {
     if (!stat.isFile() || stat.isSymbolicLink()) throw new PreflightRefusal("fixture is not a regular file");
     return sha256Hex(await readFile(target, "utf8"));
   }));
-  return { src: hashes[0]!, hand: hashes[1]!, twin: hashes[2]!, traps: hashes[3]! };
+  return { src: defined(hashes[0]), hand: defined(hashes[1]), twin: defined(hashes[2]), traps: defined(hashes[3]) };
 }
 export async function assertFixtureFreeze(root: string, manifest: SubjectManifest): Promise<void> {
   if (manifest.freezeDate === "pending") throw new PreflightRefusal("freeze manifest before execution with mutants --execute --split all");

@@ -14,6 +14,7 @@ import type { Observation } from "../evalkit/compare.js";
 import { resultsMd } from "../evalkit/resultsMd.js";
 import { limitationsMd, mergeLimitations } from "../evalkit/limitationsMd.js";
 import { sha256Hex } from "../core/mutantKey.js";
+import { defined } from "../core/defined.js";
 
 const isMissing = (e: unknown) => e instanceof Error && "code" in e && e.code === "ENOENT";
 /** Refuse symlinks at every path component; caller paths are code-derived, never artifact-supplied. */
@@ -70,7 +71,7 @@ async function loadRun(root: string, modeRoot: string, run: RunRecord, campaignR
         } catch (error) { if (!isMissing(error)) throw error; }
       }
       if (candidates.length !== 1) throw new Error("cell has missing or ambiguous immutable owner");
-      const { owner, artifact } = candidates[0]!;
+      const { owner, artifact } = defined(candidates[0]);
       const cost = ledgerIssue === null && run.providerMode !== "mock" && ModelArmIdSchema.safeParse(cell.arm).success ? summarizeLedgerCell(ledger, {
         runId: owner.runId, subjectId: cell.subjectId, arm: ModelArmIdSchema.parse(cell.arm), repeat: cell.repeat }) : null;
       publicCell.accounting = { inputTokens: cost?.inputTokens ?? cell.inputTokens, outputTokens: cost?.outputTokens ?? cell.outputTokens,
@@ -163,7 +164,7 @@ export async function evalCommand(context: CliContext): Promise<number> {
   const selected = allRuns.filter((r) => r.split === args.split && r.providerMode === args.provider && (!ids.length || ids.includes(r.runId)));
   if (ids.some((id) => !selected.some((r) => r.runId === id))) throw new Error("requested run absent or provider/split differs");
   if (!selected.length) { context.stdout("not yet measured — no matching run artifacts"); return 0; }
-  const first = selected[0]!;
+  const first = defined(selected[0]);
   const experiment = (r: RunRecord) => JSON.stringify([r.campaignId ?? r.runId, r.split, r.providerMode, r.executionProvenance,
     r.manifestEdition, r.seed, r.engine, r.model, r.sandboxQualified]);
   if (selected.some((r) => experiment(r) !== experiment(first))) throw new Error("select one campaign with identical experiment/provenance/qualification");
@@ -184,7 +185,7 @@ export async function evalCommand(context: CliContext): Promise<number> {
   }
   const observations = [...unique.values()], rows: EvalRow[] = observations.map((o) => o.row);
   // Reconcile the final gain-bearing rows back into each per-run public companion.
-  for (const item of loaded) for (const cell of item.analysis.cells) if (cell.row) cell.row = unique.get(identity(cell))!.row;
+  for (const item of loaded) for (const cell of item.analysis.cells) if (cell.row) cell.row = defined(unique.get(identity(cell))).row;
   const analyses = loaded.map((l) => PublicAnalysisSchema.parse(l.analysis));
   const comparison = compareCampaign(manifest, args.split, observations);
   const markdown = resultsMd(rows, comparison, analyses), generatedLimitations = limitationsMd(analyses);

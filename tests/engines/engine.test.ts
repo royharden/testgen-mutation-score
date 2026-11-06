@@ -4,6 +4,7 @@ import { createFeedbackExecutor, createScoringExecutor, EngineExecutionError, no
 import type { FeedbackRequest, IsolatedRunner, IsolatedRunRequest } from "../../cli/engines/engine.js";
 import { sha256Hex } from "../../cli/core/mutantKey.js";
 import type { ExecutionResult, MutantInventory, TestUnit } from "../../cli/core/schemas.js";
+import { defined } from "../../cli/core/defined.js";
 
 const sourceText = "export function add(value: number): number {\n  const delta = 1;\n  return value + delta;\n}\n";
 const text = 'import { test, expect } from "vitest";\nimport { add } from "./src";\ntest("adds", () => { expect(add(1)).toBe(2); });';
@@ -13,7 +14,7 @@ const mutants = normalizeMutations(sourceText, "inhouse", [
   { relFile: "src.ts", range: { start: { line: 3, column: 16 }, end: { line: 3, column: 17 } }, mutator: "Arithmetic", replacement: "-" },
   { relFile: "src.ts", range: { start: { line: 2, column: 17 }, end: { line: 2, column: 18 } }, mutator: "NumericBoundary", replacement: "0" },
 ]);
-const feedback = mutants[0]!, scoring = mutants[1]!;
+const feedback = defined(mutants[0]), scoring = defined(mutants[1]);
 function inventory(): MutantInventory {
   return { schemaVersion: 1, subjectId: "clamp-range", srcSha256: sha256Hex(sourceText), engine: "inhouse", engineVersion: "1",
     createdAt: "2026-10-24T00:00:00Z", seed: 1, mutants, partition: { feedback: [feedback.key], scoring: [scoring.key] },

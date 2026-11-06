@@ -10,6 +10,7 @@ import { RunIdSchema, RunRecordSchema, Sha256HexSchema, SlugSchema, isSafeRelPat
 import type { Ruling, RunRecord, TestUnit } from "../core/schemas.js";
 import { parseRulingLogs, resolveRulings, RulingLogError } from "../rulings/rulings.js";
 import type { LocatedRuling } from "../rulings/rulings.js";
+import { defined } from "../core/defined.js";
 
 export interface ApplyFile { relative: string; text: string; subjectId: string; sourceSha256: string; testSha256: string; stagedAs: string }
 export interface ApplyPlan { files: ApplyFile[]; invalidated: LocatedRuling[]; revoked: LocatedRuling[] }
@@ -29,10 +30,15 @@ async function checkPath(root: string, relative: string, allowMissing = false): 
   const parts = absolute.slice(path.parse(absolute).root.length).split(path.sep).filter(Boolean);
   let current = path.parse(absolute).root;
   for (let index = 0; index < parts.length; index++) {
-    current = path.join(current, parts[index]!);
+    current = path.join(current, defined(parts[index]));
     try {
       const stat = await lstat(current);
-      if (stat.isSymbolicLink() || !samePath(await realpath(current), current)) refusal("symlink, junction or redirected ancestor refused");
+      if (stat.isSymbolicLink()) refusal("symlink, junction or redirected ancestor refused");
+      const real = await realpath(current);
+      if (!samePath(real, current)) {
+        const canonical = await lstat(real);
+        if (canonical.dev !== stat.dev || canonical.ino !== stat.ino) refusal("symlink, junction or redirected ancestor refused");
+      }
       if (index < parts.length - 1 && !stat.isDirectory()) refusal("artifact ancestor is not a directory");
     } catch (error) { if (allowMissing && missing(error)) return; throw error; }
   }
@@ -69,7 +75,7 @@ async function loadRun(root: string, runId: string): Promise<{ run: RunRecord; m
     } catch (error) { if (!missing(error)) { if (error instanceof PreflightRefusal) throw error; refusal(`invalid local run: ${runId}`); } }
   }
   if (found.length !== 1) refusal(found.length ? `ambiguous local run: ${runId}` : `unknown local run: ${runId}`);
-  return found[0]!;
+  return defined(found[0]);
 }
 // A resumed campaign may publish a new run containing cells frozen by an earlier run. The journal,
 // rather than a directory scan or caller-supplied path, supplies that lineage. Paths are still derived here.
@@ -80,7 +86,7 @@ async function retainedCellRun(root: string, run: RunRecord, modeRoot: string, d
   const entries = raw.split(/\r?\n/).filter((line) => line.trim()).map((line) => JournalSchema.parse(JSON.parse(line)));
   const found = entries.filter((entry) => entry.event !== "started" && entry.subjectId === decision.subjectId && entry.arm === decision.arm && entry.repeat === decision.repeat);
   if (found.length !== 1) refusal("campaign cell has missing or ambiguous lineage");
-  const entry = found[0]!, expected = `${modeRoot}/cells/${entry.runId}/${entry.subjectId}-${entry.arm}-${entry.repeat}.json`;
+  const entry = defined(found[0]), expected = `${modeRoot}/cells/${entry.runId}/${entry.subjectId}-${entry.arm}-${entry.repeat}.json`;
   if (entry.artifact !== expected || entry.suiteSha256 === null) refusal("campaign cell path or suite identity differs");
   return { runId: entry.runId, suiteSha256: entry.suiteSha256 };
 }
@@ -105,7 +111,7 @@ async function acceptedUnit(root: string, ruling: Ruling, local: { run: RunRecor
         !artifact.gateDecisions.some((value) => sameJson(value, decision))) refusal("accepted decision, cell and frozen suite disagree");
     const units = artifact.units.filter((unit) => unit.unitSha256 === ruling.testSha256 && unit.candidateId === decision.candidateId);
     if (units.length !== 1) refusal("accepted candidate/unit identity is ambiguous or absent");
-    const unit = units[0]!;
+    const unit = defined(units[0]);
     const candidate = artifact.candidates.find((value) => value.candidateId === decision.candidateId && value.subjectId === ruling.subjectId &&
       value.arm === decision.arm && value.repeat === decision.repeat && value.round === decision.round && value.fileSha256 === unit.parentFileSha256);
     // RunRecord.units is deduplicated globally by hash; the cell/frozen unit owns subject/candidate identity.
@@ -149,7 +155,7 @@ export async function planApply(root: string, logs: readonly { name: string; tex
     if (previous) continue;
     destinations.set(relative, ruling.testSha256);
     await checkDestination(root, relative);
-    const verified = accepted.get(record)!;
+    const verified = defined(accepted.get(record));
     plan.files.push({ relative, text: verified.unit.text, subjectId: ruling.subjectId, sourceSha256: ruling.subjectSha256,
       testSha256: ruling.testSha256, stagedAs: verified.stagedAs });
   }

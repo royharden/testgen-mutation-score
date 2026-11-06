@@ -14,6 +14,7 @@ import { CallLedger, estimateWorstCase, loadPrices } from "./ledger/callledger.j
 import { createSandboxRunner, hostProcessEnv } from "./sandbox/sandboxrun.js";
 import { applyCommand } from "./apply/apply.js";
 import { evalCommand, publishRunAnalysis } from "./evalkit/command.js";
+import { defined } from "./core/defined.js";
 
 export type CliCommand = "run" | "mutants" | "eval" | "apply" | "replay:check";
 export interface ParsedArgs {
@@ -37,7 +38,7 @@ function parseArgsUnchecked(argv: readonly string[]): ParsedArgs {
   const tokens = first === command ? argv.slice(1) : argv;
   const values = new Map<string, string>(), flags = new Set<string>(), positional: string[] = [], orderedRulingInputs: string[] = [];
   for (let index = 0; index < tokens.length; index++) {
-    const token = tokens[index]!;
+    const token = defined(tokens[index]);
     if (!token.startsWith("--")) { positional.push(token); orderedRulingInputs.push(token); continue; }
     const flag = token.slice(2);
     if (!valueFlags.has(flag) && !booleanFlags.has(flag)) throw new PreflightRefusal(`unknown flag: --${flag}`);

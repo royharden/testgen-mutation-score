@@ -11,6 +11,7 @@ import type { ExecutionResult, MutantInventory } from "../../cli/core/schemas.js
 import { sha256Hex } from "../../cli/core/mutantKey.js";
 import { BudgetExceeded } from "../../cli/ledger/callledger.js";
 import type { ProviderRequest } from "../../cli/providers/index.js";
+import { defined } from "../../cli/core/defined.js";
 
 const roots: string[] = [];
 afterEach(async () => { for (const root of roots.splice(0)) await rm(root, { recursive: true, force: true }); });
@@ -24,7 +25,7 @@ const raw = [
 function inventory(id: string): MutantInventory {
   const mutants = normalizeMutations(source, "inhouse", raw);
   return { schemaVersion: 1, subjectId: id, srcSha256: sha256Hex(source), engine: "inhouse", engineVersion: "1", createdAt: now(), seed: 1,
-    mutants, partition: { feedback: [mutants[0]!.key], scoring: [mutants[1]!.key] }, reservedGroups: [], compileErrorCount: 0, duplicatesRemoved: 0 };
+    mutants, partition: { feedback: [defined(mutants[0]).key], scoring: [defined(mutants[1]).key] }, reservedGroups: [], compileErrorCount: 0, duplicatesRemoved: 0 };
 }
 function result(request: IsolatedRunRequest): ExecutionResult {
   const killed = request.target.kind === "planted";
@@ -40,8 +41,8 @@ async function fixture() {
   for (const id of ["dev-subject", "held-subject"]) {
     const dir = path.join(root, "fixtures/subjects", id); await mkdir(dir, { recursive: true });
     const traps = JSON.stringify({ schemaVersion: 1, subjectId: id, traps: [{ id: "canary", trap: "canary", file: "src.ts",
-      range: raw[0]!.range, original: "+", replacement: "-", label: "killable" }] });
-    for (const [file, text] of [["src.ts", source], ["hand.test.ts", hand], ["twin.ts", source], ["traps.json", traps]]) await writeFile(path.join(dir, file!), text!, "utf8");
+      range: defined(raw[0]).range, original: "+", replacement: "-", label: "killable" }] });
+    for (const [file, text] of [["src.ts", source], ["hand.test.ts", hand], ["twin.ts", source], ["traps.json", traps]]) await writeFile(path.join(dir, defined(file)), defined(text), "utf8");
     entries.push({ id, sha256: { src: sha256Hex(source), hand: sha256Hex(hand), twin: sha256Hex(source), traps: sha256Hex(traps) } });
     await mkdir(path.join(root, "results/mutants"), { recursive: true });
     await writeFile(path.join(root, "results/mutants", `${id}.json`), JSON.stringify(inventory(id)));

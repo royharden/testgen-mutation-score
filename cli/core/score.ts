@@ -3,6 +3,7 @@ import { EvalRowSchema, REJECTION_CODES, ScoringRecordSchema, MutantInventorySch
 import type { EvalRow, MutantStatus, ScoringExecutionResult } from "./schemas.js";
 import { CellArtifactSchema, FrozenCellSuiteSchema, suiteHash } from "../arms/runner.js";
 import { sha256Hex, mutantKey } from "./mutantKey.js";
+import { defined } from "./defined.js";
 
 export const fraction = (n: number, d: number): number | null => d === 0 ? null : n / d;
 export function mutationScores(outcomes: readonly { status: MutantStatus; equivalent?: boolean }[]) {
@@ -88,7 +89,7 @@ export function scoreCell(input: ScoreCellInput): ScoredCell {
   }
   for (const r of artifact.loopExecutions) if (r.kind === "feedback-mutant") fail(inventory.partition.feedback.includes(r.mutantKey), "foreign loop mutant");
   const plantedRows = planted.map((r) => {
-    const trap = scoredTraps.find((t) => t.id === r.trapId)!;
+    const trap = defined(scoredTraps.find((t) => t.id === r.trapId));
     return { trapId: trap.id, trap: trap.trap, label: trap.label, status: r.mutantStatus };
   });
   const scores = mutationScores([...generated.map((r) => ({ status: r.mutantStatus })), ...plantedRows.map((r) => ({ status: r.status, equivalent: r.label === "equivalent" }))]);

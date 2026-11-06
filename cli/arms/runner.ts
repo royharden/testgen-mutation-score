@@ -30,6 +30,7 @@ import { executePlanted } from "../engines/patchrun.js";
 import { createSandboxRunner } from "../sandbox/sandboxrun.js";
 import type { ModelProvider, ProviderRequest } from "../providers/index.js";
 import { BudgetExceeded } from "../ledger/callledger.js";
+import { defined } from "../core/defined.js";
 
 export const FrozenCellSuiteSchema = z.strictObject({ schemaVersion: z.literal(1), runId: RunIdSchema,
   subjectId: SlugSchema, arm: ArmIdSchema, repeat: z.number().int().nonnegative(), inventorySha256: Sha256HexSchema,
@@ -205,13 +206,13 @@ export async function runExperiment(options: ExperimentOptions): Promise<RunReco
     const base = path.join(options.root, "fixtures/subjects", entry.id), source = await readFile(path.join(base, "src.ts"), "utf8");
     const inventory = await readInventory(options.root, entry.id);
     if (!inventory) throw new PreflightRefusal(`not inventoried: ${entry.id}`);
-    if (prepared.size && inventory.engine !== [...prepared.values()][0]!.inventory.engine) throw new PreflightRefusal("one generated-mutant engine is required per experiment");
+    if (prepared.size && inventory.engine !== defined([...prepared.values()][0]).inventory.engine) throw new PreflightRefusal("one generated-mutant engine is required per experiment");
     const traps = TrapsFileSchema.parse(JSON.parse(await readFile(path.join(base, "traps.json"), "utf8")));
     const feedback = createFeedbackExecutor({ sourceText: source, inventory, run: options.run });
     const snapshot = protectedFilesSnapshot({ source: path.join(base, "src.ts"), hand: path.join(base, "hand.test.ts"), twin: path.join(base, "twin.ts") });
     const before = await snapshot();
     const hand = await preflight({ source, hand: await readFile(path.join(base, "hand.test.ts"), "utf8"), inventory,
-      canary: traps.traps.find((trap) => trap.trap === "canary")!, feedback, run: options.run });
+      canary: defined(traps.traps.find((trap) => trap.trap === "canary")), feedback, run: options.run });
     assertProtectedUnchanged(before, await snapshot());
     prepared.set(entry.id, { source, hand, inventory, feedback, snapshot, traps });
   } } catch (error) {
@@ -228,7 +229,7 @@ export async function runExperiment(options: ExperimentOptions): Promise<RunReco
     const key = cellKey(task);
     const started = campaign?.started.get(key);
     if (started && campaign) {
-      const preparedSubject = prepared.get(task.subjectId)!;
+      const preparedSubject = defined(prepared.get(task.subjectId));
       const recovery = await recoverFrozenCell({ root: options.root, modeRoot, started, inventory: preparedSubject.inventory,
         source: preparedSubject.source, twin: await readFile(path.join(options.root, "fixtures/subjects", task.subjectId, "twin.ts"), "utf8"),
         traps: preparedSubject.traps, run: options.run, now, ...(options.onScoring ? { onScoring: options.onScoring } : {}) });
@@ -252,7 +253,7 @@ export async function runExperiment(options: ExperimentOptions): Promise<RunReco
     }
     if (budgetBlocked || exitCode === 3 || exitCode === 4) { missing.push({ subjectId: task.subjectId, arm: task.arm, repeat: task.repeat, reason: budgetBlocked ? "budget cap" : "protocol abort" }); continue; }
     await campaign?.append({ event: "started", subjectId: task.subjectId, arm: task.arm, repeat: task.repeat, runId, artifact: null, suiteSha256: null });
-    const preparedSubject = prepared.get(task.subjectId)!;
+    const preparedSubject = defined(prepared.get(task.subjectId));
     const { source, hand, inventory, feedback, snapshot, traps } = preparedSubject;
     const before = await snapshot(), accountBefore = options.accounting?.();
     let state = task.arm === "A2" || task.arm === "A6" ? a2(hand) : a0();

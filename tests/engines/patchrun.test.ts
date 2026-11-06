@@ -4,7 +4,7 @@ import type { SourceRange } from "../../cli/core/schemas.js";
 
 describe("exact patch fallback", () => {
   const source = "// Unicode: λ\r\nreturn value + 1;\r\n";
-  const range: SourceRange = { start: { line: 2, column: 14 }, end: { line: 2, column: 15 } };
+  const range: SourceRange = { start: { line: 2, column: 16 }, end: { line: 2, column: 17 } };
   it("uses one-based UTF-16 positions and end-exclusive slices over CRLF", () => {
     expect(sourceSlice(source, range)).toBe("1");
     expect(applyExactPatch(source, range, "1", "0")).toBe("// Unicode: λ\r\nreturn value + 0;\r\n");

@@ -3,6 +3,7 @@ import { characterise, planCharacterisation } from "../../cli/core/a1/characteri
 import { parseCandidate } from "../../cli/core/grammar.js";
 import { inspectUnit } from "../../cli/core/ast.js";
 import { validateRunResult } from "../../cli/engines/engine.js";
+import { defined } from "../../cli/core/defined.js";
 
 it("plans only restricted signatures with a seeded bounded Cartesian grid", () => {
   const source = `export function boundary(value:number, label:string, enabled:boolean):number{return value;}
@@ -14,7 +15,7 @@ export async function promise(value:number):Promise<number>{return value;}`;
   expect(plan.probes).toHaveLength(8); expect(plan).toEqual(planCharacterisation(source, 19, 8));
   expect(plan.unsupported.join("\n")).toContain("callback"); expect(plan.unsupported.join("\n")).toContain("promise");
   const objects = planCharacterisation('export function data(input:{"__proto__":string;flag:boolean}):boolean{return input.flag;}', 1, 3);
-  expect(JSON.parse(objects.probes[0]!.argsJson)[0]).toHaveProperty("__proto__", "");
+  expect(JSON.parse(defined(objects.probes[0]).argsJson)[0]).toHaveProperty("__proto__", "");
 });
 
 it("observations are quoted data and unsupported values are listed instead of guessed", async () => {
@@ -27,8 +28,8 @@ it("observations are quoted data and unsupported values are listed instead of gu
         valueJson: index === 0 ? JSON.stringify('"; process.exit(); //') : null, errorName: null, message: index === 0 ? null : "undefined unsupported" })) };
   } }, 2);
   expect(captured).toBe(true); expect(result.testFiles).toHaveLength(1); expect(result.unsupported).toHaveLength(1);
-  const parsed = parseCandidate(result.testFiles[0]!); expect(parsed.ok).toBe(true);
-  if (parsed.ok) expect(inspectUnit(parsed.units[0]!.text)).toBeNull();
+  const parsed = parseCandidate(defined(result.testFiles[0])); expect(parsed.ok).toBe(true);
+  if (parsed.ok) expect(inspectUnit(defined(parsed.units[0]).text)).toBeNull();
 });
 
 it("capture attribution rejects missing or foreign observations", () => {

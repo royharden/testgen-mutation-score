@@ -1,6 +1,7 @@
 /** Pure ordered JSONL parsing and tuple resolution. No filesystem or Node dependencies. */
 import { RulingSchema } from "../core/schemas.js";
 import type { Ruling } from "../core/schemas.js";
+import { defined } from "../core/defined.js";
 
 export interface RulingLog { name: string; text: string }
 export interface LocatedRuling { ruling: Ruling; file: string; line: number }
@@ -15,7 +16,7 @@ export function parseRulingLogs(logs: readonly RulingLog[]): LocatedRuling[] {
   for (const log of logs) {
     const lines = log.text.split(/\r?\n/);
     for (let index = 0; index < lines.length; index++) {
-      const text = lines[index]!;
+      const text = defined(lines[index]);
       if (!text.trim()) continue;
       let raw: unknown;
       try { raw = JSON.parse(text) as unknown; }

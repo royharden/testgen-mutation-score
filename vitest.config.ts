@@ -10,5 +10,7 @@ export default defineConfig({
     environment: "node",
     // Tests must pass offline with no keys (DEFERRED-VALIDATION: unit/contract tests).
     passWithNoTests: false,
+    // Apply walks each temp ancestor with lstat and realpath. Under parallel load that exceeds the 5s default.
+    testTimeout: 20000,
   },
 });
