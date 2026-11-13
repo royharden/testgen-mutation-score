@@ -2,9 +2,9 @@
 
 Product repository for logical project `bolt-testgen-mutation-score`. The outer shell is `C:\Users\Roy Harden\OneDrive\PJ-OD\Bolt.New\testgen-mutation-score`. This Git worktree is `C:\Worktrees\Bolt.New\testgen-mutation-score\gdl20-activation-001` on `gdl20/activation-001`.
 
-The accepted activation candidate is `b21226afd5b06581d8b89e1a6b0555683a8f0855`. Do not push. Do not run eval, held-out, a live or paid model call, Deno deploy, Supabase, browser gold, or a dev server unless a later grant says so. Keep chat transcripts out of this repository.
+Read `docs/CURRENT-WORK.md` before the historical paragraphs below. The conversion candidate is the commit on this branch that contains that file. Phase B parent `3fd8bba24b91fb96668eb38b016822b82ab2cfc8` and activation ancestor `b21226afd5b06581d8b89e1a6b0555683a8f0855` stay as prior pins. The primary checkout stays at `167e8bb64a02b25447c10ebde4a3e5e01c2613c4`. Do not push. Do not run eval, held-out, a live or paid model call, Deno deploy, Supabase, browser gold, or a dev server unless a later grant says so. Keep chat transcripts out of this repository.
 
-The outer shell's existing `AGENTS.md` still names `C:\Users\Roy Harden\OneDrive\PJ-OD\Bolt.New\.chatexports`. That declaration was not rewritten. Exports for this product go to the outer shell below, and a SoftwareFactory coordination copy is also required for this paired seat.
+The outer shell export destination remains `C:\Users\Roy Harden\OneDrive\PJ-OD\Bolt.New\.chatexports`. The SoftwareFactory copy below is the earlier paired-seat requirement and is unchanged. This conversion binding does not add another destination.
 
 <!-- xexport-auto:begin -->
 ## Chat autosave
