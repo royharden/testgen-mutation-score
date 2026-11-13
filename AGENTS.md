@@ -4,7 +4,7 @@ Product repository for logical project `bolt-testgen-mutation-score`. The outer 
 
 Read `docs/CURRENT-WORK.md` before the historical paragraphs below. The conversion candidate is the commit on this branch that contains that file. Phase B parent `3fd8bba24b91fb96668eb38b016822b82ab2cfc8` and activation ancestor `b21226afd5b06581d8b89e1a6b0555683a8f0855` stay as prior pins. The primary checkout stays at `167e8bb64a02b25447c10ebde4a3e5e01c2613c4`. Do not push. Do not run eval, held-out, a live or paid model call, Deno deploy, Supabase, browser gold, or a dev server unless a later grant says so. Keep chat transcripts out of this repository.
 
-The outer shell export destination remains `C:\Users\Roy Harden\OneDrive\PJ-OD\Bolt.New\.chatexports`. The SoftwareFactory copy below is the earlier paired-seat requirement and is unchanged. This conversion binding does not add another destination.
+Export chats to `C:\Users\Roy Harden\OneDrive\PJ-OD\Bolt.New\.chatexports`. This conversion binding uses that wrapper destination for the main command and the child command.
 
 <!-- xexport-auto:begin -->
 ## Chat autosave
@@ -14,10 +14,7 @@ reporting, and at the next available execution step when the last verified expor
 is older than 10 minutes (configurable). On a user status request, refresh if stale.
 
     xexport current --source <claude|codex|cursor|grok|antigravity> --session-id "<exact own session id>" \
-        --format both --mode append --out "C:\Users\Roy Harden\OneDrive\PJ-OD\Bolt.New\testgen-mutation-score\.chatexports"
-
-    xexport current --source <claude|codex|cursor|grok|antigravity> --session-id "<exact own session id>" \
-        --format both --mode append --out "C:\Users\Roy Harden\OneDrive\PJ-OD\SoftwareFactory\.chatexports"
+        --format both --mode append --out "C:\Users\Roy Harden\OneDrive\PJ-OD\Bolt.New\.chatexports"
 
 - Session id: `CODEX_THREAD_ID` (Codex), `CURSOR_CONVERSATION_ID` (Cursor),
   `CLAUDE_CODE_SESSION_ID` (Claude Code), `GROK_SESSION_ID` (Grok),
@@ -34,7 +31,7 @@ is older than 10 minutes (configurable). On a user status request, refresh if st
   guards. It is not literal line appending; unchanged content is a no-op. Preserve
   guard warnings verbatim, protected originals, and any companion's provenance.
 - For children, require xexport **0.2.2+** on Codex. Parent-driven export is:
-  `xexport subagents --source <claude|codex|cursor|grok|antigravity> --session-id "<exact parent id>" --format both --mode append --out "C:\Users\Roy Harden\OneDrive\PJ-OD\Bolt.New\testgen-mutation-score\.chatexports"`.
+  `xexport subagents --source <claude|codex|cursor|grok|antigravity> --session-id "<exact parent id>" --format both --mode append --out "C:\Users\Roy Harden\OneDrive\PJ-OD\Bolt.New\.chatexports"`.
   Codex discovery includes direct children only; run again for each child with
   children of its own. Verify each returned ID against the explicitly linked child.
 - Native Codex children may self-export when runtime `CODEX_THREAD_ID` matches
