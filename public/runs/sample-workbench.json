@@ -371,6 +371,7 @@
   ],
   "gateDecisions": [
     {
+      "type": "gate-decision",
       "subjectId": "sample-clamp",
       "arm": "A3",
       "repeat": 1,
@@ -386,6 +387,7 @@
       "coveredLinesGained": null
     },
     {
+      "type": "gate-decision",
       "subjectId": "sample-clamp",
       "arm": "A4",
       "repeat": 1,
@@ -401,6 +403,7 @@
       "coveredLinesGained": 1
     },
     {
+      "type": "gate-decision",
       "subjectId": "sample-clamp",
       "arm": "A5",
       "repeat": 1,
@@ -418,6 +421,7 @@
       "coveredLinesGained": null
     },
     {
+      "type": "gate-decision",
       "subjectId": "sample-clamp",
       "arm": "A5",
       "repeat": 1,
@@ -435,6 +439,7 @@
       "coveredLinesGained": null
     },
     {
+      "type": "gate-decision",
       "subjectId": "sample-clamp",
       "arm": "A6",
       "repeat": 1,
@@ -452,6 +457,7 @@
       "coveredLinesGained": null
     },
     {
+      "type": "gate-decision",
       "subjectId": "sample-clamp",
       "arm": "A5",
       "repeat": 1,
@@ -467,6 +473,7 @@
       "detail": "Fictional forbidden-import decision for viewer demonstration; not an execution receipt."
     },
     {
+      "type": "gate-decision",
       "subjectId": "sample-clamp",
       "arm": "A5",
       "repeat": 1,
@@ -482,6 +489,7 @@
       "detail": "Fictional no-assertion decision for viewer demonstration; not an execution receipt."
     },
     {
+      "type": "gate-decision",
       "subjectId": "sample-clamp",
       "arm": "A5",
       "repeat": 1,
@@ -497,6 +505,7 @@
       "detail": "Fictional fails-pristine decision for viewer demonstration; not an execution receipt."
     },
     {
+      "type": "gate-decision",
       "subjectId": "sample-clamp",
       "arm": "A5",
       "repeat": 1,
@@ -512,6 +521,7 @@
       "detail": "Fictional flaky decision for viewer demonstration; not an execution receipt."
     },
     {
+      "type": "gate-decision",
       "subjectId": "sample-clamp",
       "arm": "A5",
       "repeat": 1,
@@ -527,6 +537,7 @@
       "detail": "Fictional timeout decision for viewer demonstration; not an execution receipt."
     },
     {
+      "type": "gate-decision",
       "subjectId": "sample-clamp",
       "arm": "A5",
       "repeat": 1,
@@ -542,6 +553,7 @@
       "detail": "Fictional no-new-kill decision for viewer demonstration; not an execution receipt."
     },
     {
+      "type": "gate-decision",
       "subjectId": "sample-clamp",
       "arm": "A5",
       "repeat": 1,

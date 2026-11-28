@@ -13,7 +13,7 @@ export default defineConfig(
   js.configs.recommended,
   ...tseslint.configs.strict,
   {
-    files: ["cli/**/*.ts", "scripts/**/*.ts", "tests/**/*.ts", "*.config.ts", "*.config.js"],
+    files: ["cli/**/*.ts", "cli/**/*.mjs", "scripts/**/*.ts", "tests/**/*.ts", "*.config.ts", "*.config.js"],
     languageOptions: { globals: { ...globals.node } },
   },
   {
@@ -26,7 +26,7 @@ export default defineConfig(
         {
           patterns: [
             {
-              group: ["**/cli/**", "!**/cli/core/schemas", "!**/cli/core/schemas.js", "!**/cli/core/schemas.ts"],
+              regex: "(?:^|/)cli/(?!core/schemas(?:\\.js|\\.ts)?$)",
               message: "D1: the viewer may import only cli/core/schemas.ts from cli/.",
             },
             { group: ["node:*"], message: "D1: no Node builtins in the browser bundle." },

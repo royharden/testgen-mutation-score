@@ -30,6 +30,7 @@ import {
   compareSourcePositions,
 } from "./schemas.js";
 import type { NamedTrap, SourcePosition, SourceRange, Split, SubjectManifest, TrapsFile } from "./schemas.js";
+import { defined } from "./defined.js";
 
 // ---------------------------------------------------------------------------------------------------------
 // Constants
@@ -314,8 +315,8 @@ export function validateTraps(id: string, trapsText: string, src: string): Traps
   }
   for (let i = 0; i < file.traps.length; i++)
     for (let j = i + 1; j < file.traps.length; j++) {
-      const a = file.traps[i]!;
-      const b = file.traps[j]!;
+      const a = defined(file.traps[i]);
+      const b = defined(file.traps[j]);
       if (rangesOverlapExclusive(a.range, b.range)) out.push(issue(id, "traps.json", "trap-overlap", `${a.id} overlaps ${b.id}`));
     }
   return { issues: out, traps: file };

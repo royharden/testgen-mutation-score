@@ -1,6 +1,7 @@
 import { ARM_IDS, EvalRowSchema, SubjectManifestSchema } from "../core/schemas.js";
 import type { ArmId, EvalRow, Split, SubjectManifest } from "../core/schemas.js";
 import { mulberry32, randomIntBelow } from "../core/prng.js";
+import { defined } from "../core/defined.js";
 
 export const INCOMPLETE = "not computable — incomplete campaign" as const;
 export interface Observation { row: EvalRow; complete: boolean }
@@ -18,12 +19,12 @@ export function pairedBootstrap(differences: readonly number[], seed: number) {
   const random = mulberry32(seed), draws: number[] = [];
   for (let i = 0; i < 10000; i++) {
     let sum = 0;
-    for (let j = 0; j < differences.length; j++) sum += differences[randomIntBelow(random, differences.length)]!;
+    for (let j = 0; j < differences.length; j++) sum += defined(differences[randomIntBelow(random, differences.length)]);
     draws.push(sum / differences.length);
   }
   draws.sort((a, b) => a - b);
   // Inverse empirical CDF (nearest rank), documented for reproducible percentile bounds.
-  return { mean: mean(differences), low: draws[249]!, high: draws[9749]! };
+  return { mean: mean(differences), low: defined(draws[249]), high: defined(draws[9749]) };
 }
 
 /** No observed-subject fallback and no complete-case substitution, even for one absent repeat. */
@@ -49,19 +50,19 @@ export function compareCampaign(manifestInput: SubjectManifest, split: Split, ob
   const aggregates = ARM_IDS.map((arm) => {
     const rows = [...byKey.values()].filter((o) => o.row.arm === arm).map((o) => o.row);
     const repeats = Array.from({ length: ["A0", "A1", "A2"].includes(arm) ? 1 : 3 }, (_, repeat) =>
-      complete ? mean(subjects.map((id) => byKey.get(`${id}/${arm}/${repeat}`)!.row.scoreRaw!)) : null);
+      complete ? mean(subjects.map((id) => defined(defined(byKey.get(`${id}/${arm}/${repeat}`)).row.scoreRaw))) : null);
     const sorted = repeats.filter((v): v is number => v !== null).sort((a, b) => a - b);
-    return { arm, repeats, min: complete ? sorted[0]! : null, median: complete ? sorted[Math.floor(sorted.length / 2)]! : null,
-      max: complete ? sorted[sorted.length - 1]! : null,
+    return { arm, repeats, min: complete ? defined(sorted[0]) : null, median: complete ? defined(sorted[Math.floor(sorted.length / 2)]) : null,
+      max: complete ? defined(sorted[sorted.length - 1]) : null,
       pooled: rows.reduce((n, r) => ({ killed: n.killed + r.counts.killed, timeout: n.timeout + r.counts.timeout,
         survived: n.survived + r.counts.survived, noCoverage: n.noCoverage + r.counts.noCoverage }), { killed: 0, timeout: 0, survived: 0, noCoverage: 0 }) };
   });
-  const differences = complete ? subjects.map((id) => mean([0, 1, 2].map((repeat) => byKey.get(`${id}/A5/${repeat}`)!.row.scoreRaw!)) -
-    mean([0, 1, 2].map((repeat) => byKey.get(`${id}/A4/${repeat}`)!.row.scoreRaw!))) : [];
+  const differences = complete ? subjects.map((id) => mean([0, 1, 2].map((repeat) => defined(defined(byKey.get(`${id}/A5/${repeat}`)).row.scoreRaw))) -
+    mean([0, 1, 2].map((repeat) => defined(defined(byKey.get(`${id}/A4/${repeat}`)).row.scoreRaw)))) : [];
   const interval = complete ? pairedBootstrap(differences, manifest.seed) : { mean: null, low: null, high: null };
-  const a5 = aggregates.find((a) => a.arm === "A5")!, a4 = aggregates.find((a) => a.arm === "A4")!;
+  const a5 = defined(aggregates.find((a) => a.arm === "A5")), a4 = defined(aggregates.find((a) => a.arm === "A4"));
   const overfitOk = [...byKey.values()].filter((o) => o.row.arm === "A5").every((o) => o.row.overfit.rate !== null && o.row.overfit.rate <= .1);
   return { status: complete ? "complete" : INCOMPLETE, requiredSubjects: subjects, missing, seed: manifest.seed, aggregates,
     bootstrap: { samples: 10000, seed: manifest.seed, estimand: "equal-weight subject mean of mean-repeats(A5 raw) minus mean-repeats(A4 raw)", ...interval },
-    hypothesis: complete ? a5.min! > a4.max! && overfitOk ? "supported (exploratory proposal)" : "not supported (exploratory proposal)" : INCOMPLETE };
+    hypothesis: complete ? defined(a5.min) > defined(a4.max) && overfitOk ? "supported (exploratory proposal)" : "not supported (exploratory proposal)" : INCOMPLETE };
 }

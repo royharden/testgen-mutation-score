@@ -10,6 +10,7 @@ import { PublicAnalysisSchema } from "../../cli/core/schemas.js";
 import { sha256Hex } from "../../cli/core/mutantKey.js";
 import { evalCommand, publishRunAnalysis } from "../../cli/evalkit/command.js";
 import { parseArgs } from "../../cli/index.js";
+import { defined } from "../../cli/core/defined.js";
 
 const roots: string[] = [];
 afterEach(async () => { for (const root of roots.splice(0)) await rm(root, { recursive: true, force: true }); });
@@ -24,7 +25,7 @@ async function fixture() {
   const entries = [];
   for (const id of ["dev-subject", "held-subject"]) {
     const traps = JSON.stringify({ schemaVersion: 1, subjectId: id, traps: [{ id: "canary", trap: "canary", file: "src.ts",
-      range: mutations[0]!.range, original: "+", replacement: "-", label: "killable" }] });
+      range: defined(mutations[0]).range, original: "+", replacement: "-", label: "killable" }] });
     const files = { "src.ts": source, "hand.test.ts": hand, "twin.ts": source, "traps.json": traps };
     await mkdir(path.join(root, "fixtures/subjects", id), { recursive: true });
     for (const [file, text] of Object.entries(files)) await writeFile(path.join(root, "fixtures/subjects", id, file), text);
@@ -32,7 +33,7 @@ async function fixture() {
     await mkdir(path.join(root, "results/mutants"), { recursive: true });
     await writeFile(path.join(root, `results/mutants/${id}.json`), JSON.stringify({ schemaVersion: 1, subjectId: id,
       srcSha256: sha256Hex(source), engine: "inhouse", engineVersion: "fixture", createdAt: now(), seed: 39,
-      mutants: mutations, partition: { feedback: [mutations[0]!.key], scoring: [mutations[1]!.key] },
+      mutants: mutations, partition: { feedback: [defined(mutations[0]).key], scoring: [defined(mutations[1]).key] },
       reservedGroups: [], compileErrorCount: 0, duplicatesRemoved: 0 }));
   }
   await mkdir(path.join(root, "gold"));

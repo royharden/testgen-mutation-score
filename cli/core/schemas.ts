@@ -556,9 +556,10 @@ export const LoopExecutionResultSchema = z
     z.strictObject({ kind: z.literal("coverage"), coveredLines: z.array(z.number().int().min(1)),
       /** Actual instrumented executable lines. Optional only for legacy/constructed evidence. */
       executableLines: z.array(z.number().int().min(1)).optional(), ...executionBase }).superRefine((r, ctx) => {
+        const executableLines = r.executableLines;
         if (new Set(r.coveredLines).size !== r.coveredLines.length ||
-          (r.executableLines !== undefined && (new Set(r.executableLines).size !== r.executableLines.length ||
-            r.coveredLines.some((line) => !r.executableLines!.includes(line)))))
+          (executableLines !== undefined && (new Set(executableLines).size !== executableLines.length ||
+            r.coveredLines.some((line) => !executableLines.includes(line)))))
           ctx.addIssue({ code: "custom", message: "coverage lines must be unique and covered lines executable" });
       }),
     z.strictObject({ kind: z.literal("a1-capture"), observations: z.array(A1ObservationSchema).max(64), ...executionBase }),

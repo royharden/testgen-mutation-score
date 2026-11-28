@@ -34,6 +34,7 @@ import {
 } from "../../cli/core/fixtureValidate.js";
 import type { SubjectFileName, SubjectValidation } from "../../cli/core/fixtureValidate.js";
 import type { NamedTrap, SubjectManifest } from "../../cli/core/schemas.js";
+import { defined } from "../../cli/core/defined.js";
 
 const SUBJECTS_DIR = new URL("../../fixtures/subjects/", import.meta.url);
 const MANIFEST_URL = new URL("../../gold/manifest.json", import.meta.url);
@@ -240,11 +241,11 @@ describe("validator rules", () => {
       "quirk-trap",
     ];
     for (let i = 0; i < 3; i++) {
-      entries[i]!.traps = nine.slice(i * 3, i * 3 + 3);
-      entries[i + 3]!.traps = nine.slice(i * 3, i * 3 + 3);
+      defined(entries[i]).traps = nine.slice(i * 3, i * 3 + 3);
+      defined(entries[i + 3]).traps = nine.slice(i * 3, i * 3 + 3);
     }
     expect(validatePlacement(entries)).toEqual([]);
-    entries[3]!.traps = [];
+    defined(entries[3]).traps = [];
     expect(validatePlacement(entries).map((i) => i.message)).toEqual([
       "boundary-off-by-one is in 1 subject(s); needs >= 2",
       "boundary-off-by-one has no held-out subject",

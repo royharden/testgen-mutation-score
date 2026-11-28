@@ -10,6 +10,7 @@ import { unitsFromFile } from "../../cli/core/preflight.js";
 import { CellArtifactSchema, FrozenCellSuiteSchema, suiteHash } from "../../cli/arms/runner.js";
 import { RunRecordSchema } from "../../cli/core/schemas.js";
 import type { Ruling } from "../../cli/core/schemas.js";
+import { defined } from "../../cli/core/defined.js";
 
 const roots: string[] = [];
 afterEach(async () => { for (const root of roots.splice(0)) await rm(root, { recursive: true, force: true }); });
@@ -27,13 +28,13 @@ async function fixture() {
   return addRun(root, "run-one", source);
 }
 async function addRun(root: string, runId: string, src: string, testText = candidateText) {
-  const unit = unitsFromFile(subjectId, testText, candidateId)[0]!;
+  const unit = defined(unitsFromFile(subjectId, testText, candidateId)[0]);
   const [receipt] = await new FileStagingStore(root, subjectId).commit([unit]);
   const candidate = { candidateId, subjectId, arm: "A5" as const, repeat: 0, round: 1, slot: 1,
     fileSha256: sha256Bytes(testText), byteLength: Buffer.byteLength(testText, "utf8") };
   const decision = { type: "gate-decision" as const, subjectId, arm: "A5" as const, repeat: 0, round: 1, candidateId,
     unitSha256: unit.unitSha256, unitIndex: unit.index, testName: unit.testName, at: now, decision: "accepted" as const,
-    newKills: ["a".repeat(64)], stagedAs: receipt!.stagedAs, coveredLinesGained: null };
+    newKills: ["a".repeat(64)], stagedAs: defined(receipt).stagedAs, coveredLinesGained: null };
   const cell = { subjectId, arm: "A5" as const, repeat: 0, state: "complete" as const, reason: null, rounds: 1,
     keptUnits: [unit.unitSha256], roundWallMs: [1], inputTokens: 0, outputTokens: 0, usd: 0 };
   const frozen = FrozenCellSuiteSchema.parse({ schemaVersion: 1, runId, subjectId, arm: "A5", repeat: 0,
@@ -50,7 +51,7 @@ async function addRun(root: string, runId: string, src: string, testText = candi
   await json(root, runPath, run); await json(root, cellPath, artifact); await json(root, frozenPath, frozen);
   const ruling: Ruling = { schemaVersion: 1, kind: "test-accept", runId, subjectId, subjectSha256: sha256Bytes(src),
     testSha256: unit.unitSha256, decision: "approve", who: "reviewer", when: now, why: "Reviewed" };
-  return { root, run, unit, ruling, artifact, runPath, cellPath, frozenPath, stagedAs: receipt!.stagedAs,
+  return { root, run, unit, ruling, artifact, runPath, cellPath, frozenPath, stagedAs: defined(receipt).stagedAs,
     destination: `approved/${subjectId}/${unit.unitSha256.slice(0, 12)}.test.ts` };
 }
 const logs = (...rulings: Ruling[]) => [{ name: "rulings.jsonl", text: rulings.map((ruling) => JSON.stringify(ruling)).join("\n") }];
@@ -76,7 +77,7 @@ it("validates every JSONL line in every log before creating output directories",
 });
 it("resolves source-v1 approval and source-v2 rejection independently across two logs", async () => {
   const f = await fixture(), v2 = `${source}// edition two\n`, second = await addRun(f.root, "run-two", v2);
-  const twoLogs = [logs(f.ruling)[0]!, { name: "second.jsonl", text: JSON.stringify({ ...second.ruling, decision: "reject" }) }];
+  const twoLogs = [defined(logs(f.ruling)[0]), { name: "second.jsonl", text: JSON.stringify({ ...second.ruling, decision: "reject" }) }];
   // v2 rejection does not revoke v1; it is separately invalidated against the current v1 bytes.
   let plan = await planApply(f.root, twoLogs); expect(plan.files).toHaveLength(1); expect(plan.invalidated).toHaveLength(1);
   await writeFile(path.join(f.root, "fixtures/subjects", subjectId, "src.ts"), v2);
@@ -100,22 +101,22 @@ it("uses immutable staged bytes, refusing a correct-looking supplied JSON unit w
   await expect(planApply(f.root, logs(f.ruling))).rejects.toThrow("immutable staged bytes");
 });
 it("checks accepted candidate and frozen identities rather than accepting a hash-only reference", async () => {
-  const f = await fixture(); f.artifact.candidates[0]!.fileSha256 = "d".repeat(64);
+  const f = await fixture(); defined(f.artifact.candidates[0]).fileSha256 = "d".repeat(64);
   await json(f.root, f.cellPath, f.artifact);
   await expect(planApply(f.root, logs(f.ruling))).rejects.toThrow("candidate identity");
 });
 it("takes candidate identity from the frozen cell when the run summary has a hash-deduplicated unit from another cell", async () => {
   const f = await fixture();
-  f.run.units[0]!.candidateId = "another-subject:A3:0:1:1"; f.run.units[0]!.subjectId = "another-subject";
+  defined(f.run.units[0]).candidateId = "another-subject:A3:0:1:1"; defined(f.run.units[0]).subjectId = "another-subject";
   await json(f.root, f.runPath, f.run);
   expect((await planApply(f.root, logs(f.ruling))).files).toHaveLength(1);
 });
 it("refuses traversal in rulings, canonical stage path violations and modified plans", async () => {
   const f = await fixture();
   await expect(planApply(f.root, logs({ ...f.ruling, subjectId: "../escape" }))).rejects.toThrow("invalid ruling");
-  const plan = await planApply(f.root, logs(f.ruling)); plan.files[0]!.relative = "../escape.test.ts";
+  const plan = await planApply(f.root, logs(f.ruling)); defined(plan.files[0]).relative = "../escape.test.ts";
   await expect(writeApplyPlan(f.root, plan)).rejects.toThrow("modified after verification");
-  const decision = f.run.gateDecisions[0]!; if (decision.decision !== "accepted") throw new Error("fixture");
+  const decision = defined(f.run.gateDecisions[0]); if (decision.decision !== "accepted") throw new Error("fixture");
   decision.stagedAs = "staged/other/anything.test.ts"; await json(f.root, f.runPath, f.run);
   f.artifact.gateDecisions = f.run.gateDecisions; await json(f.root, f.cellPath, f.artifact);
   await expect(planApply(f.root, logs(f.ruling))).rejects.toThrow("staged path is not canonical");
@@ -142,7 +143,7 @@ it("refuses a bad second file before creating any output for a valid first file"
 it("resolves a resumed run through canonical campaign lineage and checks its journal suite hash", async () => {
   const f = await fixture(), oldRunId = f.run.runId;
   f.run.runId = "resumed-run"; f.run.campaignId = "campaign"; f.run.split = "heldout";
-  f.run.subjects[0]!.split = "heldout";
+  defined(f.run.subjects[0]).split = "heldout";
   await json(f.root, "results/mock/runs/resumed-run.json", f.run);
   const entry = { schemaVersion: 1, event: "complete", subjectId, arm: "A5", repeat: 0, runId: oldRunId,
     artifact: f.cellPath, suiteSha256: suiteHash([f.unit]), at: now };

@@ -90,8 +90,12 @@ export function validateAnalysis(raw: unknown, run: RunRecord): PublicAnalysis {
   return analysis;
 }
 
+function fetchInit(signal?: AbortSignal) {
+  // Kept as a non-fresh object so DOM `cache` remains valid when Node's RequestInit is in scope.
+  return { signal, cache: "no-store" as const, credentials: "omit" as const };
+}
 async function request(url: string, signal?: AbortSignal): Promise<Response> {
-  const response = await fetch(url, { signal, cache: "no-store", credentials: "omit" });
+  const response = await fetch(url, fetchInit(signal));
   if (!response.ok) throw new Error(`Could not load ${url} (HTTP ${response.status})`);
   return response;
 }
@@ -105,7 +109,7 @@ export async function loadRun(id: string, signal?: AbortSignal): Promise<RunBund
   const run = await validateRun(await (await request(`/runs/${id}.json`, signal)).json(), id);
   let analysis: PublicAnalysis | null = null, analysisError: string | null = null;
   try {
-    const response = await fetch(`/analysis/${id}.json`, { signal, cache: "no-store", credentials: "omit" });
+    const response = await fetch(`/analysis/${id}.json`, fetchInit(signal));
     if (response.status !== 404) {
       if (!response.ok) throw new Error(`Analysis request failed (HTTP ${response.status})`);
       analysis = validateAnalysis(await response.json(), run);

@@ -4,6 +4,7 @@ import { mulberry32 } from "../prng.js";
 import type { A1Probe, A1Observation } from "../schemas.js";
 import { validateRunResult } from "../../engines/engine.js";
 import type { IsolatedRunner } from "../../engines/engine.js";
+import { defined } from "../defined.js";
 
 type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 export interface CharacterisationPlan { probes: A1Probe[]; unsupported: string[] }
@@ -22,7 +23,7 @@ export function planCharacterisation(source: string, seed: number, budget = 32):
     if (ts.isParenthesizedTypeNode(type)) return values(type.type, depth + 1, seen);
     if (ts.isArrayTypeNode(type) || (ts.isTypeReferenceNode(type) && ["Array", "ReadonlyArray"].includes(type.typeName.getText(file)))) {
       const child = values(ts.isArrayTypeNode(type) ? type.elementType : type.typeArguments?.[0], depth + 1, seen);
-      return child ? [[], [child[0]!], [child[0]!, child[1] ?? child[0]!]] : null;
+      return child ? [[], [defined(child[0])], [defined(child[0]), child[1] ?? defined(child[0])]] : null;
     }
     let members: ts.NodeArray<ts.TypeElement> | undefined;
     if (ts.isTypeLiteralNode(type)) members = type.members;
@@ -42,7 +43,7 @@ export function planCharacterisation(source: string, seed: number, budget = 32):
       if (!grid) return null;
       const key = member.name.text;
       // A null-prototype data map preserves even __proto__ as an ordinary JSON key.
-      first[key] = grid[0]!; last[key] = grid[grid.length - 1]!;
+      first[key] = defined(grid[0]); last[key] = defined(grid[grid.length - 1]);
     }
     return [first, last];
   };
@@ -60,7 +61,7 @@ export function planCharacterisation(source: string, seed: number, budget = 32):
     // Lexicographic Cartesian walk, seeded boundary values, globally bounded across exports.
     const walk = (index: number, args: Json[]): void => {
       if (probes.length >= budget) return;
-      if (index === grids.length) { probes.push({ id: `p${probes.length}`, exportName: node.name!.text, argsJson: JSON.stringify(args) }); return; }
+      if (index === grids.length) { probes.push({ id: `p${probes.length}`, exportName: defined(node.name).text, argsJson: JSON.stringify(args) }); return; }
       for (const item of grids[index] ?? []) { walk(index + 1, [...args, item]); if (probes.length >= budget) break; }
     };
     walk(0, []);
@@ -79,7 +80,7 @@ export async function characterise(source: string, seed: number, run: IsolatedRu
   if (captured.kind !== "a1-capture" || captured.outcome !== "passed") throw new Error("A1 capture did not complete");
   const unsupported = [...plan.unsupported], testFiles: string[] = [];
   for (const observation of captured.observations) {
-    const probe = plan.probes.find((p) => p.id === observation.probeId)!;
+    const probe = defined(plan.probes.find((p) => p.id === observation.probeId));
     const call = `${probe.exportName}(...JSON.parse(${JSON.stringify(probe.argsJson)}))`;
     let assertion: string;
     if (observation.outcome === "return" && observation.valueJson !== null) {
